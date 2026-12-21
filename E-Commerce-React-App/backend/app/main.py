@@ -46,7 +46,13 @@ async def validation_error(request:Request,
         return JSONResponse(status_code=402,
                             content={"detail":detail})
     return await request_validation_exception_handler(request,exec)
-
+@app.get('/products')
+def get_products(db:Database):
+    with db.cursor(dictionary=True) as cursor:
+        cursor.execute(
+            """SELECT id,name,brand,price,image,category,budget,rating from catalog_products order by id"""
+        )
+        return cursor.fetchall()
 
 if __name__ == "__main__":
     import uvicorn
