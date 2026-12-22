@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import api from "../services/api";
 import ProductCard from "../components/ProductCard";
 
@@ -56,11 +55,9 @@ function Products() {
 
   return (
     <>
-      <h1>Popular Products</h1>
-
-      <Link to="/add-product" className="view-btn">
-        Add Product
-      </Link>
+      <div className="products-header">
+  <h1>Popular Products</h1>
+</div>
 
       <div className="filters">
         <input
