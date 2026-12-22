@@ -1,73 +1,112 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
 
-export default function Register() {
+export default function VerifyEmail() {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const emailInput = useRef(null);
+
+  const [email, setEmail] = useState(state?.email ?? "");
+  const [otp, setOtp] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function sendOtp() {
+    if (!emailInput.current.reportValidity()) return;
 
-    const form = event.currentTarget;
-    const { name, email, password } = Object.fromEntries(new FormData(form));
-
-    setMessage("");
     setError("");
-    setSaving(true);
+    setMessage("");
+    setPending(true);
 
     try {
-      await api.post("/auth/register", { name, email, password });
-      form.reset();
-      setMessage("Account created. Email verification is pending.");
-    } catch (err) {
-      const detail = err.response?.data?.detail;
+      const { data } = await api.post("/auth/send-otp", {
+        email: email.trim(),
+      });
 
-      if (Array.isArray(detail)) {
-        setError(detail.map((item) => item.msg).join(" "));
-      } else {
-        setError(typeof detail === "string" ? detail : "Registration failed.");
-      }
+      setMessage(data.message);
+    } catch (requestError) {
+      const detail = requestError.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Could not request a code.");
     } finally {
-      setSaving(false);
+      setPending(false);
+    }
+  }
+
+  async function verifyOtp(event) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    setPending(true);
+
+    try {
+      const { data } = await api.post("/auth/verify-otp", {
+        email: email.trim(),
+        otp: otp.trim(),
+      });
+
+      if (data.is_verified === true) {
+        navigate("/login", {
+          replace: true,
+          state: {
+            email: email.trim(),
+            message: "Email verified. Log in with your registration password.",
+          },
+        });
+      } else {
+        setError("Verification could not be confirmed.");
+      }
+    } catch (requestError) {
+      const detail = requestError.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Could not verify the code.");
+    } finally {
+      setPending(false);
     }
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <form onSubmit={handleSubmit}>
-          <h1>Create an account</h1>
+    <main>
+      <h1>Verify your email</h1>
 
-          <label>
-            Name
-            <input name="name" autoComplete="name" required minLength={2} />
-          </label>
+      <form onSubmit={verifyOtp}>
+        <label htmlFor="verify-email">Registered email</label>
+        <input
+          ref={emailInput}
+          id="verify-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          disabled={pending}
+          required
+        />
 
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
+        <button type="button" onClick={sendOtp} disabled={pending}>
+          Send OTP
+        </button>
 
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-            />
-          </label>
+        <label htmlFor="verification-code">Six-digit code</label>
+        <input
+          id="verification-code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          value={otp}
+          onChange={(event) => setOtp(event.target.value)}
+          disabled={pending}
+          required
+        />
 
-          <button className="submit-btn" disabled={saving}>
-            {saving ? "Registering…" : "Register"}
-          </button>
+        {message && <p role="status">{message}</p>}
+        {error && <p role="alert">{error}</p>}
 
-          {message && <p role="status">{message}</p>}
-          {error && <p role="alert">{error}</p>}
-        </form>
-      </div>
-    </div>
+        <button type="submit" disabled={pending}>
+          Verify email
+        </button>
+      </form>
+    </main>
   );
 }
