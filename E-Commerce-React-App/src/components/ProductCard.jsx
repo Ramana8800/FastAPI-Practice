@@ -1,10 +1,19 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { addWishlist } from "../features/wishlistSlice";
-
-function ProductCard({ product }) {
+function ProductCard({ product,user}) {
   const dispatch = useDispatch();
-
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  function handleWishlist() {
+    if (!user) {
+      navigate("/login", {
+        state: { returnTo: pathname + search },
+      });
+      return;
+    }
+    dispatch(addWishlist(product));
+  }
   return (
     <div className="card">
       <img src={product.image} alt={product.name} />
@@ -22,7 +31,7 @@ function ProductCard({ product }) {
       <button
         type="button"
         className="wishlist-btn"
-        onClick={() => dispatch(addWishlist(product))}
+        onClick={handleWishlist}
       >
         ❤ Add To Wishlist
       </button>
