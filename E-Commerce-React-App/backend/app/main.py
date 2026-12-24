@@ -55,7 +55,7 @@ def get_products(db:Database):
         return cursor.fetchall()
 
 
-@app.get('/poruducts/{product_id}')
+@app.get('/products/{product_id}')
 def get_product(product_id:int,db:Database):
     with db.cursor(dictionary = True) as cursor:
         cursor.execute(
