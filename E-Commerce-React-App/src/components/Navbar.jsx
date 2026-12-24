@@ -3,6 +3,8 @@ import { useSelector } from "react-redux";
 
 function Navbar({ user, onLogout }) {
   const wishlist = useSelector((state) => state.wishlist);
+  const cartCount = useSelector((state) =>
+  state.cart.reduce((total,iteam) => total + iteam.quantity,0));
 
   return (
     <nav>
@@ -28,6 +30,7 @@ function Navbar({ user, onLogout }) {
       )}
 
       <Link to="/wishlist">Wishlist ({wishlist.length})</Link>
+      <Link to="/cart">Cart ({cartCount})</Link>
     </nav>
   );
 }
