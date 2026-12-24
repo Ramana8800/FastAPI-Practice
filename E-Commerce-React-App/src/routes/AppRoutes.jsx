@@ -1,7 +1,7 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route} from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
 import Wishlist from "../pages/Wishlist";
-
+import VerifyEmail from "../pages/VerifyEmail";
 import Home from "../pages/Home";
 import Products from "../pages/Products";
 import ProductDetails from "../pages/ProductDetails";
@@ -10,23 +10,16 @@ import EditProduct from "../pages/EditProduct";
 import Register from "../pages/Register";
 import Login from "../pages/Login";
 import Logout from "../pages/Logout";
-function AppRoutes() {
+import Cart from "../pages/Cart";
+function AppRoutes({ user,setUser }) { 
  return (
    <Routes>
      <Route
        path="/"
        element={<Home />}
      />
-
-     <Route
-       path="/products"
-       element={<Products />}
-     />
-
-     <Route
-       path="/products/:id"
-       element={<ProductDetails />}
-     />
+      <Route path="/products" element={<Products user={user} />} />
+      <Route path="/products/:id" element={<ProductDetails />} />
      <Route
  path="/add-product"
  element={<ProtectedRoute><AddProduct /></ProtectedRoute>}
@@ -39,24 +32,18 @@ function AppRoutes() {
   path="/register"
   element={<Register />}
 />
-
-<Route
-  path="/login"
-  element={<Login />}
-/>
+<Route path="/login" element={<Login setUser={setUser} />} />
+<Route path="/verify-email" element={<VerifyEmail />} />
 <Route
   path="/logout"
   element={<Logout />}
 />
-
-
 <Route
   path="/wishlist"
   element={<Wishlist />}
 />
-
+<Route path="/cart" element={<Cart />}></Route>
    </Routes>
  );
 }
-
 export default AppRoutes;
