@@ -1,112 +1,78 @@
-import { useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
-export default function VerifyEmail() {
-  const { state } = useLocation();
+export default function Register() {
   const navigate = useNavigate();
-  const emailInput = useRef(null);
-
-  const [email, setEmail] = useState(state?.email ?? "");
-  const [otp, setOtp] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  async function sendOtp() {
-    if (!emailInput.current.reportValidity()) return;
-
-    setError("");
-    setMessage("");
-    setPending(true);
-
-    try {
-      const { data } = await api.post("/auth/send-otp", {
-        email: email.trim(),
-      });
-
-      setMessage(data.message);
-    } catch (requestError) {
-      const detail = requestError.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not request a code.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function verifyOtp(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+
+    const form = event.currentTarget;
+    const { name, email, password } = Object.fromEntries(new FormData(form));
+
     setError("");
-    setMessage("");
-    setPending(true);
+    setSaving(true);
 
     try {
-      const { data } = await api.post("/auth/verify-otp", {
+      const { data: user } = await api.post("/auth/register", {
+        name: name.trim(),
         email: email.trim(),
-        otp: otp.trim(),
+        password,
       });
 
-      if (data.is_verified === true) {
-        navigate("/login", {
-          replace: true,
-          state: {
-            email: email.trim(),
-            message: "Email verified. Log in with your registration password.",
-          },
-        });
+      navigate("/verify-email", {
+        state: { email: user.email },
+      });
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+
+      if (Array.isArray(detail)) {
+        setError(detail.map((item) => item.msg).join(" "));
       } else {
-        setError("Verification could not be confirmed.");
+        setError(typeof detail === "string" ? detail : "Registration failed.");
       }
-    } catch (requestError) {
-      const detail = requestError.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not verify the code.");
     } finally {
-      setPending(false);
+      setSaving(false);
     }
   }
 
   return (
-    <main>
-      <h1>Verify your email</h1>
+    <div className="auth-container">
+      <div className="auth-card">
+        <form onSubmit={handleSubmit}>
+          <h1>Create an account</h1>
 
-      <form onSubmit={verifyOtp}>
-        <label htmlFor="verify-email">Registered email</label>
-        <input
-          ref={emailInput}
-          id="verify-email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          disabled={pending}
-          required
-        />
+          <label>
+            Name
+            <input name="name" autoComplete="name" required minLength={2} />
+          </label>
 
-        <button type="button" onClick={sendOtp} disabled={pending}>
-          Send OTP
-        </button>
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" required />
+          </label>
 
-        <label htmlFor="verification-code">Six-digit code</label>
-        <input
-          id="verification-code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          value={otp}
-          onChange={(event) => setOtp(event.target.value)}
-          disabled={pending}
-          required
-        />
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+            />
+          </label>
 
-        {message && <p role="status">{message}</p>}
-        {error && <p role="alert">{error}</p>}
+          <button type="submit" className="submit-btn" disabled={saving}>
+            {saving ? "Registering…" : "Register"}
+          </button>
 
-        <button type="submit" disabled={pending}>
-          Verify email
-        </button>
-      </form>
-    </main>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </div>
+    </div>
   );
 }
